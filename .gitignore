@@ -24,6 +24,7 @@ ENV/
 .venv/
 Scripts/
 Lib/
+include/
 
 # Pytest
 .cache/

@@ -1,2 +1,0 @@
-def solution(param1, param2):
-    

@@ -19,7 +19,7 @@ const QuestionCard = ({ question, onDelete }) => {
 
   const getDifficultyGradient = (difficulty) => {
     switch (difficulty?.toLowerCase()) {
-      case 'easy': return 'from-green-500 to-emerald-500'
+      case 'easy': return 'from-green-800'
       case 'medium': return 'from-yellow-500 to-orange-500'
       case 'hard': return 'from-red-500 to-pink-500'
       default: return 'from-gray-500 to-slate-500'
@@ -39,7 +39,7 @@ const QuestionCard = ({ question, onDelete }) => {
           'Content-Type': 'application/json',
         }
       })
-
+      console.log('Delete response status:', response.status)
       if (response.ok) {
         // Call the onDelete callback to update the parent component
         if (onDelete) {
@@ -58,9 +58,8 @@ const QuestionCard = ({ question, onDelete }) => {
   }
 
   return (
-    <Card className="group relative overflow-hidden bg-white dark:bg-slate-800 border-0 shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
+    <Card className="group relative overflow-hidden bg-white dark:bg-slate-800 border-white hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
       {/* Gradient Border Top */}
-      <div className={`h-1 bg-gradient-to-r ${getDifficultyGradient(question.difficulty)}`}></div>
       
       <CardContent className="p-6">
         {/* Header */}
@@ -76,10 +75,6 @@ const QuestionCard = ({ question, onDelete }) => {
               >
                 {question.difficulty || 'Medium'}
               </Badge>
-              <div className="flex items-center gap-1 text-slate-500 dark:text-slate-400">
-                <Target size={14} />
-                <span className="text-xs">Challenge</span>
-              </div>
             </div>
           </div>
           
@@ -110,23 +105,6 @@ const QuestionCard = ({ question, onDelete }) => {
           )}
         </div>
 
-        {/* Stats */}
-        <div className="flex items-center justify-between mb-6 py-3 px-4 bg-slate-50 dark:bg-slate-700/50 rounded-lg">
-          <div className="flex items-center gap-4 text-sm">
-            <div className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
-              <Code size={14} />
-              <span>Algorithm</span>
-            </div>
-            <div className="flex items-center gap-1 text-slate-600 dark:text-slate-400">
-              <Clock size={14} />
-              <span>~30min</span>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
-            <Trophy size={14} />
-            <span className="text-sm font-medium">100 pts</span>
-          </div>
-        </div>
 
         {/* Action Button */}
         <div className="flex gap-3">
@@ -138,7 +116,7 @@ const QuestionCard = ({ question, onDelete }) => {
             icon={<Play size={16} />}
             className="flex-1 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 border-0 shadow-lg"
           >
-            Start Challenge
+             Solve
           </Button>
         </div>
 

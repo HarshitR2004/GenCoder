@@ -1,9 +1,8 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { LogOut, User, Settings, Code, Shield } from 'lucide-react'
+import { LogOut, User, Code, Users } from 'lucide-react'
 
-// Import reusable UI components
 import Button from './ui/Button'
 
 const Navbar = () => {
@@ -11,10 +10,10 @@ const Navbar = () => {
 
   return (
     <nav className="bg-white dark:bg-slate-900 shadow-lg border-b border-slate-200 dark:border-slate-700 sticky top-0 z-50 backdrop-blur-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-8xl mx-auto px-2 sm:px-2 lg:px-4 relative">
         <div className="flex justify-between items-center h-16">
           {/* Logo and Brand */}
-          <div className="flex items-center">
+          <div className="flex items-left">
             <Button 
               as={Link} 
               to="/questions" 
@@ -42,26 +41,21 @@ const Navbar = () => {
             >
               Questions
             </Button>
-            {user?.role === 'admin' && (
-              <Button 
-                as={Link} 
-                to="/admin" 
-                variant="ghost"
-                className="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
-                icon={<Shield size={16} />}
-              >
-                Admin
-              </Button>
-            )}
+            <Button 
+              as={Link} 
+              to="/matches" 
+              variant="ghost"
+              className="text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              Compete
+            </Button>
           </div>
           
           {/* User Menu */}
           <div className="relative">
             <div className="dropdown dropdown-end">
-              <label tabIndex={0} className="btn btn-ghost btn-circle avatar hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow">
-                  <User size={18} className="text-white" />
-                </div>
+              <label tabIndex={0} className="btn btn-ghost border border-slate-200 dark:border-slate-700 btn-circle avatar hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                  <User size={24} className="text-slate-700 dark:text-slate-300" />
               </label>
               <ul tabIndex={0} className="mt-3 z-[1] p-2 shadow-xl menu menu-sm dropdown-content bg-white dark:bg-slate-800 rounded-xl w-64 border border-slate-200 dark:border-slate-700">
                 {/* User Info */}
@@ -88,19 +82,17 @@ const Navbar = () => {
                       Questions
                     </Button>
                   </li>
-                  {user?.role === 'admin' && (
-                    <li>
-                      <Button 
-                        as={Link}
-                        to="/admin" 
-                        variant="ghost"
-                        className="text-slate-600 dark:text-slate-300 justify-start w-full"
-                        icon={<Shield size={16} />}
-                      >
-                        Admin Panel
-                      </Button>
-                    </li>
-                  )}
+                  <li>
+                    <Button 
+                      as={Link}
+                      to="/matches" 
+                      variant="ghost"
+                      className="text-slate-600 dark:text-slate-300 justify-start w-full"
+                      icon={<Users size={16} />}
+                    >
+                      Compete
+                    </Button>
+                  </li>
                 </div>
                 
                 {/* Logout */}

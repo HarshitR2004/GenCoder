@@ -19,18 +19,6 @@ const TopicSelector = ({
   return (
     <div className={className}>
       <label className="block mb-4">
-        <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-          <div className="p-1 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg">
-            <Tag size={14} className="text-white" />
-          </div>
-          Select Topics
-          <Badge variant="outline" size="sm" className="text-xs">
-            {selectedTopicIds.length} selected
-          </Badge>
-        </span>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Choose multiple topics to categorize your question
-        </p>
       </label>
       
       {/* Scrollable Topics List */}
@@ -82,16 +70,6 @@ const TopicSelector = ({
         )}
       </div>
 
-      {/* Selection Summary */}
-      <div className="mt-4 flex justify-between items-center text-sm">
-        <span className="text-slate-600 dark:text-slate-400">
-          Selected: {selectedTopicIds.length} topic{selectedTopicIds.length !== 1 ? 's' : ''}
-        </span>
-        <span className="text-xs text-slate-500 dark:text-slate-500 flex items-center gap-1">
-          <Sparkles size={12} />
-          Available in: Python, Java, C++
-        </span>
-      </div>
 
       {/* Selected Topics Display */}
       {selectedTopicIds.length > 0 && (

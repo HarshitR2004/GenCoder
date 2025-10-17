@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Plus, Code, AlertCircle } from 'lucide-react'
+import { Search, Plus, Code, AlertCircle, Truck } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 
 // Import reusable UI components
@@ -11,6 +11,7 @@ import LoadingSpinner from '../components/ui/LoadingSpinner'
 import QuestionCard from '../components/QuestionCard'
 
 const Questions = () => {
+
   const [questions, setQuestions] = useState([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
@@ -22,6 +23,10 @@ const Questions = () => {
   })
   const { user } = useAuth()
 
+
+
+  
+
   useEffect(() => {
     fetchQuestions()
   }, [])
@@ -29,12 +34,10 @@ const Questions = () => {
   const fetchQuestions = async (page = 1) => {
     try {
       setLoading(true)
-      // Updated URL to match your backend endpoint
       const response = await fetch(`/api/questions/?page=${page}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          // Removed Authorization header since you're not using tokens
         }
       })
       
@@ -99,14 +102,15 @@ const Questions = () => {
       {/* Hero Header */}
       <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-700">
         <div className="max-w-7xl mx-auto px-4 py-12">
-          <div className="text-center mb-8">
-            <h1 className="text-5xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent mb-4">
-              Coding Challenges
+          <div className="text-center mb-7 flex flex-col items-center space-y-4">
+            <h1 className="text-5xl font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent leading-tight pb-2">
+              Solve Challenges
             </h1>
-            <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-              Master your programming skills with our curated collection of algorithmic problems
+            <p className="text-xl text-slate-600 dark:text-slate-400 max-w-2xl">
+              Master your programming skills with a curated collection of problems
             </p>
           </div>
+
 
           {/* Search and Actions */}
           <div className="flex flex-col md:flex-row justify-between items-center gap-6">
@@ -121,30 +125,19 @@ const Questions = () => {
               />
             </div>
 
-            {user?.role === 'admin' && (
-              <Button
-                as={Link}
-                to="/admin/questions/new"
-                variant="primary"
-                size="lg"
-                icon={<Plus size={20} />}
-                className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 shadow-lg"
-              >
-                Create Challenge
-              </Button>
-            )}
+            <Button
+              as={Link}
+              to="/questions/new"
+              variant="primary"
+              size="lg"
+              icon={<Plus size={20} />}
+              className="bg-gradient-to-r from-purple-700 to-indigo-800 hover:from-purple-800 hover:to-indigo-900 shadow-lg"
+
+            >
+              Create Challenge
+            </Button>
           </div>
 
-          {/* Stats */}
-          {pagination.count > 0 && (
-            <div className="mt-6 flex justify-center">
-              <div className="bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm rounded-full px-6 py-2 border border-slate-200 dark:border-slate-700">
-                <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
-                  🎯 {pagination.count} challenges available
-                </span>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -181,10 +174,10 @@ const Questions = () => {
               <p className="text-slate-600 dark:text-slate-400 mb-6">
                 {searchTerm ? `No challenges match "${searchTerm}"` : 'No challenges available yet'}
               </p>
-              {user?.role === 'admin' && !searchTerm && (
+              {!searchTerm && (
                 <Button
                   as={Link}
-                  to="/admin/questions/new"
+                  to="/questions/new"
                   variant="primary"
                   icon={<Plus size={18} />}
                   className="bg-gradient-to-r from-blue-500 to-purple-500"

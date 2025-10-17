@@ -6,16 +6,16 @@ import Badge from './ui/Badge'
 const TestResults = ({ submissionResults, isLoading }) => {
   if (isLoading) {
     return (
-      <div className="h-full flex flex-col">
-        <div className="flex-1 flex items-center justify-center p-8">
-          <div className="text-center">
-            <div className="relative mb-4">
-              <div className="w-16 h-16 border-4 border-blue-200 border-t-blue-500 rounded-full animate-spin mx-auto"></div>
-              <Code2 size={24} className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-blue-500" />
-            </div>
-            <p className="text-lg font-medium text-slate-700 dark:text-slate-300 mb-2">Running Test Cases</p>
-            <p className="text-sm text-slate-500 dark:text-slate-400">Executing your code against all test cases...</p>
+      <div className="h-full flex items-center justify-center p-6">
+        <div className="text-center max-w-sm">
+          <div className="relative mb-6">
+            <div className="w-20 h-20 border-4 border-blue-200 dark:border-blue-800 border-t-blue-500 rounded-full animate-spin mx-auto"></div>
+            <Code2 size={28} className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-blue-500" />
           </div>
+          <h3 className="text-xl font-semibold text-slate-700 dark:text-slate-300 mb-3">Running Test Cases</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+            Executing your code against all test cases...
+          </p>
         </div>
       </div>
     )
@@ -23,11 +23,9 @@ const TestResults = ({ submissionResults, isLoading }) => {
 
   if (!submissionResults) {
     return (
-      <div className="h-full flex items-center justify-center p-8">
-        <div className="text-center">
-          <Target size={48} className="mx-auto mb-4 text-slate-400 dark:text-slate-500" />
-          <p className="text-lg font-medium text-slate-600 dark:text-slate-400 mb-2">Ready to Test</p>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Click "Run Code" to execute your solution</p>
+      <div className="h-full flex items-center justify-center p-6">
+        <div className="text-center max-w-sm">
+          <h3 className="text-xl font-semibold text-slate-700 dark:text-slate-300 mb-2">Ready to Test</h3>
         </div>
       </div>
     )

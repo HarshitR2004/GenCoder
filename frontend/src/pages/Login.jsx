@@ -53,10 +53,6 @@ const Login = () => {
               <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2">
                 Welcome to GenCoder
               </h1>
-              <p className="text-slate-600 dark:text-slate-400 flex items-center justify-center gap-2">
-                <Sparkles size={16} />
-                Sign in to start coding
-              </p>
             </div>
 
             {error && (
@@ -98,15 +94,6 @@ const Login = () => {
               </Button>
             </form>
 
-            {/* Footer */}
-            <div className="text-center mt-8 p-4 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-slate-700 dark:to-slate-600 rounded-xl">
-              <p className="text-sm text-slate-600 dark:text-slate-300 mb-2">
-                🚀 Modern Coding Challenge Platform
-              </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Practice algorithms • Build skills • Level up your coding
-              </p>
-            </div>
           </CardContent>
         </Card>
       </div>

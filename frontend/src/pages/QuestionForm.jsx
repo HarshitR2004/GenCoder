@@ -12,12 +12,10 @@ import Input from '../components/ui/Input'
 import Select from '../components/ui/Select'
 import Textarea from '../components/ui/Textarea'
 import Alert from '../components/ui/Alert'
-import Tabs from '../components/ui/Tabs'
-import Badge from '../components/ui/Badge'
 import LoadingSpinner from '../components/ui/LoadingSpinner'
 import TopicSelector from '../components/form/TopicSelector'
 import StarterCodeSelector from '../components/form/StarterCodeSelector'
-import starterCodeService from '../services/StarterCodeService'
+import generateStarterCode from '../services/StarterCodeGenerator'
 
 const QuestionForm = () => {
   // =============================================
@@ -41,9 +39,10 @@ const QuestionForm = () => {
         is_hidden: false
       }
     ],
-    language_ids: [], // Will be populated with all available language IDs
+    language_ids: [], 
     topic_ids: [],
-    starter_code: {} // New field for starter code by language
+    starter_code: {},
+    problem_type: ''
   })
   
   // =============================================
@@ -63,7 +62,7 @@ const QuestionForm = () => {
   // =============================================
   // CODE EDITOR STATE MANAGEMENT
   // =============================================
-  const [activeLanguageTab, setActiveLanguageTab] = useState('python')
+  const [activeLanguageTab, setActiveLanguageTab] = useState(null)
   const [copiedLanguage, setCopiedLanguage] = useState(null)
   const [editorTheme, setEditorTheme] = useState('vs-dark')
 
@@ -76,7 +75,7 @@ const QuestionForm = () => {
       java: 'java',
       cpp: 'cpp',
     }
-    return languageMap[language] || 'plaintext'
+    return languageMap[language]
   }
 
   // =============================================
@@ -102,7 +101,9 @@ const QuestionForm = () => {
       const langResponse = await fetch('/api/questions/languages/')
       if (langResponse.ok) {
         const langData = await langResponse.json()
+        console.log('Language data received:', langData)
         const languageList = langData.results || langData
+        console.log('Fetched languages:', languageList)
         setLanguages(languageList)
         
         // Automatically set all languages as selected by default
@@ -192,13 +193,13 @@ const QuestionForm = () => {
   // =============================================
   // STARTER CODE TEMPLATE SELECTION HANDLER
   // =============================================
-  const handleStarterCodeSelection = async (selectedType) => {
+  const handleStarterCodeSelection = async (inputType, numInputs, outputType) => {
     // Apply the starter code template to ALL languages
     const updatedStarterCode = {}
     
     for (const language of languages) {
       try {
-        const starterCode = await starterCodeService.getStarterCode(language.name, selectedType)
+        const starterCode = generateStarterCode(language, inputType, numInputs, outputType)
         updatedStarterCode[language.name] = starterCode
       } catch (error) {
         console.error(`Error loading starter code for ${language.name}:`, error)
@@ -286,11 +287,12 @@ const QuestionForm = () => {
     const allLanguageIds = languages.map(lang => lang.id)
     const submissionData = {
       ...formData,
-      language_ids: allLanguageIds // Always include all languages
+      language_ids: allLanguageIds 
     }
 
     try {
       // Submit form data to API for creation only
+      console.log('Submitting question data:', submissionData)
       const response = await fetch('/api/questions/', {
         method: 'POST',
         headers: {
@@ -298,7 +300,7 @@ const QuestionForm = () => {
         },
         body: JSON.stringify(submissionData)
       })
-
+      
       if (response.ok) {
         const data = await response.json()
         if (data.success || response.status === 201) {
@@ -339,12 +341,6 @@ const QuestionForm = () => {
                   <h1 className="text-3xl md:text-4xl font-bold text-primary mb-2">
                     Create New Question
                   </h1>
-                  <p className="text-base-content/70 text-lg">
-                    Design an engaging coding challenge
-                  </p>
-                  <p className="text-sm text-base-content/50 mt-2">
-                    Questions are automatically available in all programming languages
-                  </p>
                 </div>
                 <Button 
                   variant="ghost" 
@@ -505,12 +501,6 @@ Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].
 - Optional follow-up questions...`}
                       required
                     />
-                    {/* Character Counter */}
-                    <div className="text-right">
-                      <span className="text-xs text-base-content/40">
-                        {formData.markdown_content.length} characters
-                      </span>
-                    </div>
                   </div>
 
                   {/* Live Markdown Preview */}
@@ -578,12 +568,9 @@ Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].
               <CardHeader gradient="bg-gradient-to-r from-warning/10 to-info/10">
                 <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
                   <div>
-                    <CardTitle icon={<Code size={20} />}>
+                    <CardTitle>
                       Starter Code Templates
                     </CardTitle>
-                    <p className="text-sm text-base-content/60 mt-1">
-                      Provide initial code templates for each programming language
-                    </p>
                   </div>
                   
                   {/* Theme Selector */}
@@ -621,9 +608,6 @@ Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].
                       icon={<Code size={16} />}
                     >
                       {language.name.charAt(0).toUpperCase() + language.name.slice(1)}
-                      <Badge variant="outline" size="sm" className="ml-2">
-                        {language.name === 'cpp' ? '.cpp' : `.${language.name}`}
-                      </Badge>
                     </Button>
                   ))}
                 </div>
@@ -686,18 +670,6 @@ Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].
                           }}
                           loading={<LoadingSpinner size="lg" text="Loading editor..." />}
                         />
-                      </div>
-
-                      {/* Code Statistics */}
-                      <div className="flex justify-between items-center text-sm text-base-content/60 bg-base-200 px-4 py-2 rounded-lg">
-                        <div className="flex gap-4">
-                          <span>Lines: {(formData.starter_code[language.name] || '').split('\n').length}</span>
-                          <span>Characters: {(formData.starter_code[language.name] || '').length}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${formData.starter_code[language.name] ? 'bg-success' : 'bg-warning'}`}></div>
-                          <span>{formData.starter_code[language.name] ? 'Modified' : 'Default'}</span>
-                        </div>
                       </div>
                     </div>
                   )
@@ -805,20 +777,7 @@ Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].
                 ============================================= */}
             <Card>
               <CardContent>
-                <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-                  {/* Form Submission Information */}
-                  <div className="text-center md:text-left">
-                    <p className="text-base-content/70">
-                      Ready to publish your question?
-                    </p>
-                    <p className="text-sm text-base-content/50">
-                      Make sure all required fields are filled out correctly.
-                    </p>
-                    <p className="text-xs text-success mt-1">
-                      Will be available in all programming languages automatically
-                    </p>
-                  </div>
-                  
+                <div className="flex flex-col md:flex-row justify-between items-center gap-4">                  
                   {/* Action Buttons */}
                   <div className="flex gap-3">
                     {/* Cancel Button */}

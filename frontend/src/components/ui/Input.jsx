@@ -24,7 +24,6 @@ const Input = ({
         <label className="block mb-2">
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
             {label}
-            {required && <span className="text-red-500 ml-1">*</span>}
           </span>
         </label>
       )}

@@ -14,6 +14,7 @@ import TestResults from '../components/TestResults'
 import ErrorBoundary from '../components/ErrorBoundary'
 
 const QuestionSolve = () => {
+
   const { id } = useParams()
   const [question, setQuestion] = useState(null)
   const [code, setCode] = useState('')
@@ -21,14 +22,38 @@ const QuestionSolve = () => {
   const [submitting, setSubmitting] = useState(false)
   const [submissionResults, setSubmissionResults] = useState(null)
   const [error, setError] = useState('')
-  
-  // Language switching state
+  const [judgeStatus, setJudgeStatus] = useState(null)
+  const [activeTab, setActiveTab] = useState('problem') 
   const [selectedLanguage, setSelectedLanguage] = useState('python')
   const [userCode, setUserCode] = useState({})
 
+
+
   useEffect(() => {
     fetchQuestion()
+    checkJudgeStatus()
   }, [id])
+
+  const checkJudgeStatus = async () => {
+    try {
+      // Fix the endpoint path
+      const response = await fetch('/api/judge/check', { 
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      })
+      
+      console.log('Judge status response:', response)
+      const data = await response.json()
+      console.log('Judge status data:', data)
+      
+      setJudgeStatus(data.status === 'online' || response.ok)
+    } catch (error) {
+      console.error('Judge health check failed:', error)
+      setJudgeStatus(false)
+    }
+  }
 
   const fetchQuestion = async () => {
     try {
@@ -87,7 +112,6 @@ const QuestionSolve = () => {
   // Handle code changes
   const handleCodeChange = (newCode) => {
     setCode(newCode || '')
-    // Update user code for current language
     setUserCode(prev => ({
       ...prev,
       [selectedLanguage]: newCode || ''
@@ -100,15 +124,19 @@ const QuestionSolve = () => {
     setSubmissionResults(null)
     
     try {
-      // Determine problem type based on available information
-      // For now, we'll default to 'function_only_int' but this could be made configurable
-      const problemType = question?.problem_type || 'function_only_int'
+      await checkJudgeStatus()
+      
+      if (judgeStatus === false) {
+        throw new Error('Judge service is not available. Please try again later.')
+      }
+      
+      const problemType = question.problem_type || 'function_only_int'
       
       const requestPayload = {
         question_id: id,
         user_code: code,
         language: selectedLanguage,
-        problem_type: problemType
+        problem_type: problemType || 'function_only_int'
       }
       
       console.log('Submitting code execution request:', requestPayload)
@@ -203,183 +231,188 @@ const QuestionSolve = () => {
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
                 {question?.title || 'Loading...'}
               </h1>
-              <Badge variant={getDifficultyColor(question?.difficulty)} size="lg" className="shadow-sm">
+              <Badge variant={getDifficultyColor(question?.difficulty)} size="md" className="shadow-sm">
                 {question?.difficulty?.toUpperCase() || 'MEDIUM'}
               </Badge>
             </div>
             
-            {/* Topics */}
-            {question?.topics && question.topics.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {question.topics.slice(0, 3).map((topic) => (
-                  <Badge key={topic.id} variant="outline" size="sm" className="bg-white/50 dark:bg-slate-800/50">
-                    {topic.name}
-                  </Badge>
-                ))}
-                {question.topics.length > 3 && (
-                  <Badge variant="outline" size="sm" className="bg-white/50 dark:bg-slate-800/50">
-                    +{question.topics.length - 3}
-                  </Badge>
-                )}
-              </div>
-            )}
+      
           </div>
         </div>
       </div>
 
       {/* Main Content */}
       <div className="flex h-[calc(100vh-80px)]">
-        {/* Left Panel - Problem Statement */}
-        <div className="w-2/5 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700">
+        {/* Left Panel - Problem Statement & Test Results (Tabbed) */}
+        <div className="w-1/3 flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700">
+          {/* Tab Navigation */}
+          <div className="flex border-b border-slate-200 dark:border-slate-700">
+            <button
+              onClick={() => setActiveTab('problem')}
+              className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
+                activeTab === 'problem'
+                  ? 'text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400 bg-blue-50 dark:bg-blue-900/20'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+            >
+              <div className="flex items-center justify-center gap-2">
+                Problem
+              </div>
+            </button>
+            <button
+              onClick={() => setActiveTab('results')}
+              className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
+                activeTab === 'results'
+                  ? 'text-purple-600 dark:text-purple-400 border-b-2 border-purple-600 dark:border-purple-400 bg-purple-50 dark:bg-purple-900/20'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+            >
+              <div className="flex items-center justify-center gap-2">
+                Results
+                {submissionResults && (
+                  <Badge 
+                    variant={submissionResults.correct?.length === (submissionResults.correct?.length + submissionResults.incorrect?.length) ? 'success' : 'warning'} 
+                    size="xs"
+                    className="ml-1"
+                  >
+                    {submissionResults.correct?.length || 0}/{(submissionResults.correct?.length || 0) + (submissionResults.incorrect?.length || 0)}
+                  </Badge>
+                )}
+              </div>
+            </button>
+          </div>
+
+          {/* Tab Content */}
           <div className="flex-1 overflow-y-auto">
-            <div className="p-6">
-              {/* Problem Statement Card */}
-              <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-800 dark:to-slate-900">
-                <CardHeader className="pb-4">
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <div className="w-2 h-6 bg-gradient-to-b from-blue-500 to-purple-500 rounded-full"></div>
-                    Problem Statement
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="prose prose-slate dark:prose-invert prose-sm max-w-none">
-                    <ReactMarkdown
-                      components={{
-                        code({node, inline, className, children, ...props}) {
-                          return inline ? (
-                            <code className="bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 px-2 py-1 rounded text-sm font-mono border" {...props}>
-                              {children}
-                            </code>
-                          ) : (
-                            <pre className="bg-slate-100 dark:bg-slate-800 p-4 rounded-xl overflow-x-auto border border-slate-200 dark:border-slate-700 shadow-sm">
-                              <code className="font-mono text-sm text-slate-800 dark:text-slate-200" {...props}>{children}</code>
-                            </pre>
-                          )
-                        },
-                        blockquote({children}) {
-                          return (
-                            <blockquote className="border-l-4 border-blue-500 pl-4 italic bg-blue-50 dark:bg-blue-900/20 py-3 rounded-r-lg my-4">
-                              {children}
-                            </blockquote>
-                          )
-                        },
-                        h1: ({children}) => <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4">{children}</h1>,
-                        h2: ({children}) => <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-3">{children}</h2>,
-                        h3: ({children}) => <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-300 mb-2">{children}</h3>
-                      }}
-                    >
-                      {question?.description || '# No Problem Description\n\nNo problem description is available for this question.'}
-                    </ReactMarkdown>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Panel - Code Editor & Results */}
-        <div className="w-3/5 flex flex-col bg-slate-50 dark:bg-slate-800">
-          {/* Code Editor Section */}
-          <div className="flex-1 flex flex-col">
-            {/* Editor Header */}
-            <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 px-6 py-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <div className="w-2 h-6 bg-gradient-to-b from-green-500 to-emerald-500 rounded-full"></div>
-                    <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Code Editor</h2>
-                  </div>
-                  
-                  {/* Language Selector */}
-                  {availableLanguages.length > 0 && (
-                    <div className="flex items-center gap-2">
-                      <Select
-                        value={selectedLanguage}
-                        onChange={(e) => handleLanguageChange(e.target.value)}
-                        size="sm"
-                        className="min-w-[120px] bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600"
-                        options={availableLanguages.map(lang => ({
-                          value: lang,
-                          label: getLanguageDisplayName(lang)
-                        }))}
-                      />
+            {activeTab === 'problem' ? (
+              <div className="p-6">
+                {/* Problem Statement Card */}
+                <Card className="shadow-lg border-0 bg-gradient-to-br from-white to-slate-50 dark:from-slate-800 dark:to-slate-900">
+                  <CardHeader className="pb-0.5">
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <div className="prose prose-slate dark:prose-invert prose-sm max-w-none">
+                      <ReactMarkdown
+                        components={{
+                          code({node, inline, className, children, ...props}) {
+                            return inline ? (
+                              <code className="bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 px-2 py-1 rounded text-sm font-mono border" {...props}>
+                                {children}
+                              </code>
+                            ) : (
+                              <pre className="bg-slate-100 dark:bg-slate-800 p-4 rounded-xl overflow-x-auto border border-slate-200 dark:border-slate-700 shadow-sm">
+                                <code className="font-mono text-sm text-slate-800 dark:text-slate-200" {...props}>{children}</code>
+                              </pre>
+                            )
+                          },
+                          blockquote({children}) {
+                            return (
+                              <blockquote className="border-l-4 border-blue-500 pl-4 italic bg-blue-50 dark:bg-blue-900/20 py-3 rounded-r-lg my-4">
+                                {children}
+                              </blockquote>
+                            )
+                          },
+                          h1: ({children}) => <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4">{children}</h1>,
+                          h2: ({children}) => <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200 mb-3">{children}</h2>,
+                          h3: ({children}) => <h3 className="text-lg font-semibold text-slate-700 dark:text-slate-300 mb-2">{children}</h3>
+                        }}
+                      >
+                        {question?.description || '# No Problem Description\n\nNo problem description is available for this question.'}
+                      </ReactMarkdown>
                     </div>
-                  )}
-                </div>
-                
-                <Button 
-                  onClick={handleSubmit}
-                  disabled={submitting}
-                  variant="primary"
-                  size="md"
-                  loading={submitting}
-                  icon={!submitting && <Play size={18} />}
-                  className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 shadow-lg"
-                >
-                  {submitting ? 'Running Tests...' : 'Run Code'}
-                </Button>
+                  </CardContent>
+                </Card>
               </div>
-            </div>
-
-            {/* Monaco Editor */}
-            <div className="flex-1 relative">
-              <div className="absolute inset-0 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 m-4 shadow-lg">
-                <Editor
-                  height="100%"
-                  language={getMonacoLanguage(selectedLanguage)}
-                  value={code}
-                  onChange={handleCodeChange}
-                  theme="vs-dark"
-                  options={{
-                    fontSize: 16,
-                    lineNumbers: 'on',
-                    automaticLayout: true,
-                    tabSize: selectedLanguage === 'python' ? 4 : 2,
-                    insertSpaces: true,
-                    wordWrap: 'on',
-                    minimap: { enabled: false },
-                    scrollBeyondLastLine: false,
-                    padding: { top: 16, bottom: 16 },
-                    lineHeight: 24,
-                    fontFamily: "'JetBrains Mono', 'Fira Code', 'Monaco', 'Menlo', monospace",
-                    cursorBlinking: 'smooth',
-                    smoothScrolling: true,
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Results Section */}
-          <div className="h-80 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-            <div className="h-full flex flex-col">
-              {/* Results Header */}
-              <div className="px-6 py-3 border-b border-slate-200 dark:border-slate-700">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-6 bg-gradient-to-b from-purple-500 to-pink-500 rounded-full"></div>
-                  <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Test Results</h3>
-                  {submissionResults && (
-                    <Badge 
-                      variant={submissionResults.correct?.length === (submissionResults.correct?.length + submissionResults.incorrect?.length) ? 'success' : 'warning'} 
-                      size="sm"
-                      className="ml-2"
-                    >
-                      {submissionResults.correct?.length || 0} / {(submissionResults.correct?.length || 0) + (submissionResults.incorrect?.length || 0)} Passed
-                    </Badge>
-                  )}
-                </div>
-              </div>
-
-              {/* Results Content */}
-              <div className="flex-1 overflow-hidden">
+            ) : (
+              <div className="h-full">
                 <TestResults 
                   submissionResults={submissionResults}
                   isLoading={submitting}
                 />
               </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Panel - Code Editor */}
+        <div className="w-2/3 flex flex-col bg-slate-50 dark:bg-slate-800">
+          {/* Editor Header */}
+          <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 px-6 py-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                {/* Language Selector */}
+                {availableLanguages.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={selectedLanguage}
+                      onChange={(e) => handleLanguageChange(e.target.value)}
+                      size="sm"
+                      className="min-w-[120px] bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600"
+                      options={availableLanguages.map(lang => ({
+                        value: lang,
+                        label: getLanguageDisplayName(lang)
+                      }))}
+                    />
+                  </div>
+                )}
+              </div>
+              
+              <Button 
+                onClick={() => {
+                  handleSubmit()
+                  setActiveTab('results')
+                }}
+                disabled={submitting || judgeStatus === false}
+                variant="primary"
+                size="md"
+                loading={submitting}
+                icon={!submitting && <Play size={18} />}
+                className="bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {submitting ? 'Running Tests...' : judgeStatus === false ? 'Judge Offline' : 'Run Code'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Monaco Editor */}
+          <div className="flex-1 relative">
+            <div className="absolute inset-0 overflow-hidden border border-slate-200 dark:border-slate-700  shadow-lg">
+              <Editor
+                height="100%"
+                language={getMonacoLanguage(selectedLanguage)}
+                value={code}
+                onChange={handleCodeChange}
+                theme="vs-dark"
+                options={{
+                  fontSize: 16,
+                  lineNumbers: 'on',
+                  automaticLayout: true,
+                  tabSize: selectedLanguage === 'python' ? 4 : 2,
+                  insertSpaces: true,
+                  wordWrap: 'on',
+                  minimap: { enabled: false },
+                  scrollBeyondLastLine: true,
+                  scrollBeyondLastColumn: 10,
+                  alwaysConsumeMouseWheel: false,
+                  scrollbar: {
+                    vertical: 'visible',
+                    horizontal: 'visible',
+                    useShadows: false,
+                    verticalHasArrows: true,
+                    horizontalHasArrows: true,
+                    verticalScrollbarSize: 14,
+                    horizontalScrollbarSize: 14,
+                    arrowSize: 11
+                  },
+                  lineHeight: 24,
+                  fontFamily: "'JetBrains Mono', 'Fira Code', 'Monaco', 'Menlo', monospace",
+                  cursorBlinking: 'smooth',
+                  smoothScrolling: true,
+                }}
+              />
             </div>
           </div>
 
